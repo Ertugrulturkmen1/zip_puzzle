@@ -1,4 +1,5 @@
 from logic import is_adjacent, can_move, is_solved, click_cell
+from levels import LEVELS
 
 # A small 3x3 level used only for testing
 #   1 . .
@@ -42,5 +43,14 @@ click_cell(path, (0, 1), LEVEL)
 assert path == [(0, 0), (0, 1)]
 click_cell(path, (0, 0), LEVEL)
 assert path == [(0, 0)]
+
+# every level: replay its solution with can_move, then check is_solved
+assert len(LEVELS) >= 10
+for level in LEVELS:
+    path = []
+    for cell in level["solution"]:
+        assert can_move(path, cell, level) == True
+        path.append(cell)
+    assert is_solved(path, level) == True
 
 print("All tests passed.")
