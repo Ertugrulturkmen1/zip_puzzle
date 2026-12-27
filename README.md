@@ -19,7 +19,7 @@ On Python 3.14, pygame 2.6.1 may not install. In that case use `pip install pyga
 ## Controls
 - Click or drag with the left mouse button to extend the path.
 - Move back onto the previous cell to undo one step.
-- Press R or the Restart button to restart the level.
+- Press R to restart the level.
 
 ## Run the tests
     python test_logic.py
