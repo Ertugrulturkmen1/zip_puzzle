@@ -8,13 +8,11 @@ A bonus project for EE 103 Introduction to Programming, written in Python with p
 - The path must fill every cell exactly once.
 
 ## Install and run
-Use Python 3.12 or 3.13.
-
     pip install -r requirements.txt
     python main.py
 
-On Python 3.14, pygame 2.6.1 may not install. In that case use `pip install pygame-ce`
-(a compatible version that is also imported as `pygame`).
+On Python 3.13 or older this installs `pygame`. On Python 3.14 it installs `pygame-ce`,
+a community version of pygame that is also imported as `pygame`.
 
 ## Controls
 - Click or drag with the left mouse button to extend the path.
