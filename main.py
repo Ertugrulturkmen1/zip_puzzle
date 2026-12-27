@@ -8,12 +8,17 @@ BOARD_SIZE = 560      # width and height of the board in pixels
 TOP = 60              # height of the text area above the board
 WAIT_TIME = 1500      # how long "Solved!" stays on screen (milliseconds)
 
-WHITE = (255, 255, 255)
-BLACK = (20, 20, 20)
-GRAY = (180, 180, 180)
-LIGHT_BLUE = (200, 225, 255)
-BLUE = (40, 110, 220)
-GREEN = (20, 140, 60)
+# colors (red, green, blue): change these to change the look
+BACKGROUND = (24, 28, 42)
+CELL = (44, 50, 72)
+VISITED = (64, 74, 120)
+PATH = (110, 150, 255)
+END = (255, 200, 60)        # ring around the end of the path
+NUMBER = (250, 250, 250)
+DARK = (24, 28, 42)
+GREEN = (80, 220, 140)
+
+RESTART_BUTTON = pygame.Rect(BOARD_SIZE - 130, 12, 115, 36)
 
 
 def cell_center(cell, cell_size):
@@ -38,37 +43,52 @@ def draw_text(screen, font, text, color, center):
     screen.blit(image, image.get_rect(center=center))
 
 
+def draw_button(screen, font):
+    pygame.draw.rect(screen, VISITED, RESTART_BUTTON, border_radius=18)
+    draw_text(screen, font, "Restart", NUMBER, RESTART_BUTTON.center)
+
+
 def draw_board(screen, font, level, path):
     size = level["size"]
     cell_size = BOARD_SIZE // size
 
-    # cells
+    # cells with rounded corners and a small gap between them
     for row in range(size):
         for col in range(size):
-            square = (col * cell_size, TOP + row * cell_size, cell_size, cell_size)
+            square = (col * cell_size + 2, TOP + row * cell_size + 2,
+                      cell_size - 4, cell_size - 4)
+            color = CELL
             if (row, col) in path:
-                pygame.draw.rect(screen, LIGHT_BLUE, square)
-            pygame.draw.rect(screen, GRAY, square, 1)
+                color = VISITED
+            pygame.draw.rect(screen, color, square, border_radius=10)
 
     # path line, with round corners
     line_width = cell_size // 4
     for i in range(1, len(path)):
         start = cell_center(path[i - 1], cell_size)
         end = cell_center(path[i], cell_size)
-        pygame.draw.line(screen, BLUE, start, end, line_width)
+        pygame.draw.line(screen, PATH, start, end, line_width)
     for cell in path:
-        pygame.draw.circle(screen, BLUE, cell_center(cell, cell_size), line_width // 2)
+        pygame.draw.circle(screen, PATH, cell_center(cell, cell_size), line_width // 2)
 
-    # numbers
+    # show where the path ends
+    if len(path) > 0:
+        pygame.draw.circle(screen, END, cell_center(path[-1], cell_size), cell_size * 2 // 5, 4)
+
+    # numbers: green after the path reaches them
     for cell, number in level["numbers"].items():
         center = cell_center(cell, cell_size)
-        pygame.draw.circle(screen, BLACK, center, cell_size // 3)
-        draw_text(screen, font, str(number), WHITE, center)
+        color = NUMBER
+        if cell in path:
+            color = GREEN
+        pygame.draw.circle(screen, color, center, cell_size // 3)
+        draw_text(screen, font, str(number), DARK, center)
 
 
 def main():
     pygame.init()
-    screen = pygame.display.set_mode((BOARD_SIZE, TOP + BOARD_SIZE))
+    # SCALED fits the window to smaller screens, such as a phone
+    screen = pygame.display.set_mode((BOARD_SIZE, TOP + BOARD_SIZE), pygame.SCALED)
     pygame.display.set_caption("Zip Puzzle - EE 103")
     font = pygame.font.Font(None, 36)
     big_font = pygame.font.Font(None, 80)
@@ -85,9 +105,17 @@ def main():
 
         # input
         for event in pygame.event.get():
+            # restart with the R key or the button
+            restart = False
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+                restart = True
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if RESTART_BUTTON.collidepoint(event.pos):
+                    restart = True
+
             if event.type == pygame.QUIT:
                 running = False
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+            elif restart:
                 path = []
                 solved_time = None
                 finished = False
@@ -116,18 +144,24 @@ def main():
 
         # drawing
         level = LEVELS[level_index]
-        screen.fill(WHITE)
-        title = "Level " + str(level_index + 1) + " / " + str(len(LEVELS)) + "     R: restart"
-        draw_text(screen, font, title, BLACK, (BOARD_SIZE // 2, TOP // 2))
+        screen.fill(BACKGROUND)
+        size = level["size"]
+        title = "Level " + str(level_index + 1) + " / " + str(len(LEVELS))
+        draw_text(screen, font, title, NUMBER, (80, TOP // 2))
+        filled = "Filled " + str(len(path)) + " / " + str(size * size)
+        draw_text(screen, font, filled, PATH, (BOARD_SIZE // 2, TOP // 2))
         draw_board(screen, font, level, path)
 
+        middle = (TOP + BOARD_SIZE) // 2
         if solved_time is not None:
-            draw_text(screen, big_font, "Solved!", GREEN, (BOARD_SIZE // 2, TOP + BOARD_SIZE // 2))
+            box = pygame.Rect(BOARD_SIZE // 2 - 130, middle - 50, 260, 100)
+            pygame.draw.rect(screen, DARK, box, border_radius=20)
+            draw_text(screen, big_font, "Solved!", GREEN, box.center)
         if finished:
-            screen.fill(WHITE)
-            middle = (TOP + BOARD_SIZE) // 2
+            screen.fill(BACKGROUND)
             draw_text(screen, big_font, "Congratulations!", GREEN, (BOARD_SIZE // 2, middle - 30))
-            draw_text(screen, font, "You finished all levels.", BLACK, (BOARD_SIZE // 2, middle + 30))
+            draw_text(screen, font, "You finished all levels.", NUMBER, (BOARD_SIZE // 2, middle + 30))
+        draw_button(screen, font)
 
         pygame.display.flip()
         clock.tick(60)
